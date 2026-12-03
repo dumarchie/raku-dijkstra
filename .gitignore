@@ -1,0 +1,11 @@
+# precompiled files
+.precomp
+lib/.precomp
+
+# distributions
+sdist
+BinaryHeap-*.tar.gz
+
+# profiles and benchmark logs
+profile-*.html
+benchmark/*.log
