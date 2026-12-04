@@ -13,3 +13,7 @@ Before introducing a custom method, abstraction, helper class, role, or control-
 When uncertain whether a construct is idiomatic Raku, investigate rather than defaulting to familiar patterns from other programming languages.
 
 Explain non-obvious design choices and justify additional complexity.
+
+## Initial implementation constraints
+
+The graph representation does not need to be fully encapsulated initially. Prioritize implementation simplicity and development speed over strict encapsulation. This is an intentional trade-off, not a permanent API design requirement. We can revisit encapsulation when the initial implementation is complete.

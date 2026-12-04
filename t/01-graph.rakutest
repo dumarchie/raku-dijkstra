@@ -1,26 +1,27 @@
 use lib 'lib';
-use lib 't/lib';
 
 use Test;
-use EdgeGen;
 use Algorithm::Dijkstra;
 
-my @edges = generate-edges(seed => 42);
+# A fixed graph: ten undirected weighted edges, including self-loops on B and E.
+my @edges =
+    ('B', 'F', 7),
+    ('D', 'C', 0),
+    ('B', 'B', 6),
+    ('D', 'B', 0),
+    ('B', 'F', 6),
+    ('A', 'D', 5),
+    ('C', 'A', 7),
+    ('D', 'E', 8),
+    ('E', 'E', 3),
+    ('D', 'F', 7);
+
 my $graph = Graph.new(:@edges);
 
-my $vertex = 'B';
-
-# Expected undirected adjacency for $vertex, derived from the edge list.
 # A self-loop is a single incident edge, so it contributes one entry.
-my @expected;
-for @edges -> ($u, $v, $w) {
-    if    $u eq $vertex and $v eq $vertex { @expected.push: $u => $w }
-    elsif $u eq $vertex                   { @expected.push: $v => $w }
-    elsif $v eq $vertex                   { @expected.push: $u => $w }
-}
-
-is-deeply $graph.neighbors($vertex).sort,
-          @expected.sort,
-          "neighbors of $vertex";
+my $vertex = 'B';
+is-deeply $graph.adjacency($vertex).sort,
+          ('B' => 6, 'D' => 0, 'F' => 6, 'F' => 7),
+          "adjacency of $vertex";
 
 done-testing;

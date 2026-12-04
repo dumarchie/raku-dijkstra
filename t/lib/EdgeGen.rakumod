@@ -8,8 +8,14 @@ sub generate-edges(
 ) is export {
     die "at least one vertex label is required" unless @vertices.elems;
 
-    # Unseeded means non-deterministic, like scikit-learn's random_state=None.
-    srand($seed) if $seed.defined;
+    # A seed is accepted for compatibility, but srand() is only best-effort:
+    # it drives a thread-wide RNG shared with hash randomization and VM
+    # internals, so the stream is not reproducible (rakudo#5074).
+    if $seed.defined {
+        warn "seeded generation is not reproducible (rakudo#5074); "
+          ~ "use a private PRNG if you need a fixed stream";
+        srand($seed);
+    }
 
     my @edges;
     for ^$edges {
