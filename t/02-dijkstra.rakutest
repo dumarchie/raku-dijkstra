@@ -1,0 +1,33 @@
+use lib 'lib';
+
+use Test;
+use Algorithm::Dijkstra;
+
+my @edges =
+    ('A', 'B', 1),
+    ('A', 'C', 4),
+    ('B', 'C', 2),
+    ('B', 'D', 5),
+    ('C', 'D', 1),
+    ('X', 'Y', 1);   # a disconnected component
+
+my $graph = Graph.new(:@edges);
+
+my %dist = shortest-paths($graph, 'A');
+
+is %dist<A>, 0, 'distance to source';
+is %dist<B>, 1, 'A-B';
+is %dist<C>, 3, 'A-B-C beats A-C';
+is %dist<D>, 4, 'A-B-C-D beats A-B-D';
+nok %dist<X>:exists, 'unreachable X is absent';
+nok %dist<Y>:exists, 'unreachable Y is absent';
+
+my %tree = shortest-paths($graph, 'A', :with-prev);
+
+is-deeply %tree<B>, (1, 'A'), 'B: distance and predecessor';
+is-deeply %tree<C>, (3, 'B'), 'C: distance and predecessor';
+is-deeply %tree<D>, (4, 'C'), 'D: distance and predecessor';
+nok %tree<A>[1].defined, 'source has no predecessor';
+nok %tree<X>:exists, 'unreachable X absent from tree result';
+
+done-testing;
