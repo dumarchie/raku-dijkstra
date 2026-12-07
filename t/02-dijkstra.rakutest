@@ -1,7 +1,7 @@
 use lib 'lib';
 
 use Test;
-use Algorithm::Dijkstra;
+use Algorithm::Dijkstra <Graph &shortest-paths>;
 
 my @edges =
     ('A', 'B', 1),

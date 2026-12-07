@@ -1,6 +1,17 @@
+# The EXPORT sub must be defined outside the module scope
+sub EXPORT(**@keys) {
+    my %EXPORT = ::('Algorithm::Dijkstra').WHO;
+    if my @missing = @keys.grep({ %EXPORT{$_}:!exists }) {
+        die "Trying to import from 'Algorithm::Dijkstra', "
+          ~ "but the following symbols are not exported: "
+          ~ @missing.join(", ");
+    }
+    Map.new(@keys.map({ $_ => %EXPORT{$_} }))
+}
+
 unit module Algorithm::Dijkstra;
 
-use BinaryHeap;
+use BinaryHeap <&min-heap>;
 
 class Graph is export {
     has %!adj;
@@ -22,7 +33,7 @@ class Graph is export {
 }
 
 # Single-source shortest paths for non-negative arc weights.
-sub shortest-paths(Graph $graph, $source, Bool() :$with-prev --> Map) is export {
+our sub shortest-paths(Graph $graph, $source, Bool() :$with-prev --> Map) is export {
     my %dist is default(Inf);
     %dist{$source} = 0;
 

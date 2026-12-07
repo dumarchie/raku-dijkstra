@@ -1,7 +1,7 @@
 use lib 'lib';
 
 use Test;
-use Algorithm::Dijkstra;
+use Algorithm::Dijkstra <Graph>;
 
 # A fixed graph: ten undirected weighted edges, including self-loops on B and E.
 my @edges =
