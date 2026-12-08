@@ -3,17 +3,17 @@ use lib 'lib';
 use Test;
 use Algorithm::Dijkstra;
 
-ok Graph === Algorithm::Dijkstra::Graph, 'Graph is imported';
+my @symbols =
+    'Graph'           => Graph,
+    '&shortest-paths' => &shortest-paths;
 
-# A default-exported subroutine is a copy, so identity cannot be checked with
-# ===. The Rakudo-specific .static_id is the address of the code object's static
-# code, which remains the same for cloned closures.
-if $*RAKU.compiler.name eq 'rakudo' {
-    is &shortest-paths.static_id, &Algorithm::Dijkstra::shortest-paths.static_id,
-        'shortest-paths is imported';
-}
-else {
-    skip "no portable approach to identify static code", 1;
+# .package is a Routine method; a type object carries its package in ^name.
+for @symbols -> $pair {
+    my $symbol = $pair.value;
+    my $package = $symbol ~~ Routine
+      ?? $symbol.package.^name
+      !! $symbol.^name.split('::')[0..*-2].join('::');
+    is $package, 'Algorithm::Dijkstra', "{$pair.key} is exported by Algorithm::Dijkstra";
 }
 
 done-testing;
