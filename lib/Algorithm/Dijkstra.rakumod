@@ -50,8 +50,7 @@ our sub shortest-paths(Graph $graph, $source, Bool() :$with-prev --> Map) is exp
 
         for $graph.adjacency($u) -> $edge {
             my $v = $edge.key;
-            my $w = $edge.value;
-            my $nd = $d + $w;
+            my $nd = $d + $edge.value;
             next unless $nd < %dist{$v};
             %dist{$v} = $nd;
             %prev{$v} = $u;
