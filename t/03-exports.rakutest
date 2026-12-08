@@ -3,17 +3,11 @@ use lib 'lib';
 use Test;
 use Algorithm::Dijkstra;
 
-my @symbols =
-    'Graph'           => Graph,
-    '&shortest-paths' => &shortest-paths;
+my @expected = <Graph &shortest-paths>;
 
-# .package is a Routine method; a type object carries its package in ^name.
-for @symbols -> $pair {
-    my $symbol = $pair.value;
-    my $package = $symbol ~~ Routine
-      ?? $symbol.package.^name
-      !! $symbol.^name.split('::')[0..*-2].join('::');
-    is $package, 'Algorithm::Dijkstra', "{$pair.key} is exported by Algorithm::Dijkstra";
+for @expected -> $name {
+    ok Algorithm::Dijkstra::EXPORT::DEFAULT::{$name}:exists,
+        "$name is in the default export package";
 }
 
 done-testing;
