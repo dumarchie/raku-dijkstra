@@ -33,11 +33,24 @@ class Graph is export {
 }
 
 # Single-source shortest paths for non-negative arc weights.
-our sub shortest-paths(Graph $graph, $source, Bool() :$with-prev --> Map) is export {
-    my %dist is default(Inf);
-    %dist{$source} = 0;
-
-    my %prev;
+#
+# %path maps every reached vertex to a (distance, predecessor) pair.  It is
+# written during relaxation, before a vertex is popped, so its distance is a
+# tentative best candidate, not necessarily the final distance: a value may
+# still be lowered.  Each improving relaxation stores the new pair and pushes a
+# new offer.  When an offer is popped it is either the best candidate for that
+# vertex (and therefore final) or an older, larger offer left behind by a later
+# improvement.  Comparing it with %path{$u}[0] discards the latter.  This is
+# Dijkstra's relaxation step with decrease-key replaced by lazy deletion.
+#
+# The default pair (Inf, Nil) treats an unreached vertex as infinitely far
+# away without storing an entry for it.
+#
+# Keeping the predecessor next to the distance lets the routine return the path
+# tree directly, with no second hash to merge at the end.
+our sub shortest-paths(Graph $graph, $source --> Hash) is export {
+    my %path is default((Inf, Nil));
+    %path{$source} = (0, Nil);
 
     my $heap = min-heap(*.value cmp *.value);
     $heap.push($source => 0);
@@ -46,22 +59,52 @@ our sub shortest-paths(Graph $graph, $source, Bool() :$with-prev --> Map) is exp
         my $entry = $heap.pop;
         my $u = $entry.key;
         my $d = $entry.value;
-        next if $d > %dist{$u};          # stale lazy-deletion entry
+        next if $d > %path{$u}[0];        # stale lazy-deletion entry
 
+        # Relax every arc out of $u: if reaching $v through $u is shorter
+        # than the best distance known for $v, lower that distance, record
+        # the predecessor, and queue the improved offer.
         for $graph.adjacency($u) -> $edge {
             my $v = $edge.key;
             my $nd = $d + $edge.value;
-            next unless $nd < %dist{$v};
-            %dist{$v} = $nd;
-            %prev{$v} = $u;
+            next unless $nd < %path{$v}[0];
+            %path{$v} = ($nd, $u);
             $heap.push($v => $nd);
         }
     }
 
     # Vertices never reached are absent from the result.
-    $with-prev
-      ?? %dist.map({ .key => (.value, %prev{.key}) }).Map
-      !! %dist;
+    %path;
+}
+
+# Single-source shortest distances for non-negative arc weights.
+#
+# Unlike shortest-paths, there is no tentative distance table.  Each arc is
+# offered with the distance of the route that produced it, and the first offer
+# popped for a vertex is final because the heap pops in non-decreasing order.
+# A vertex that has already been popped is skipped, so %dist holds only final
+# distances and no predecessor is recorded.
+our sub shortest-distances(Graph $graph, $source --> Hash) is export {
+    my %dist;
+
+    my $heap = min-heap(*.value cmp *.value);
+    $heap.push($source => 0);
+
+    while $heap {
+        my $entry = $heap.pop;
+        my $u = $entry.key;
+        next if %dist{$u}:exists;        # already settled by a smaller offer
+        my $d = $entry.value;
+        %dist{$u} = $d;
+
+        # Relax every arc out of $u: offer each neighbor the distance through
+        # $u.  Duplicate offers are harmless; the smallest one settles first.
+        for $graph.adjacency($u) -> $edge {
+            $heap.push($edge.key => $d + $edge.value);
+        }
+    }
+
+    %dist;
 }
 
 =begin pod
@@ -80,30 +123,34 @@ Algorithm::Dijkstra - Single-source shortest paths for weighted graphs
         ('A', 'C', 4),
     ];
 
-    my %dist = shortest-paths($graph, 'A');
-    say %dist<C>; # OUTPUT: «3␤»
+    my %path = shortest-paths($graph, 'A');
+    say %path<C>;    # OUTPUT: «(3 B)␤»
+    say %path<C>[0]; # OUTPUT: «3␤»
 
-    my %tree = shortest-paths($graph, 'A', :with-prev);
-    say %tree<C>; # OUTPUT: «(3 B)␤»
+    my %distances = shortest-distances($graph, 'A');
+    say %distances<C>; # OUTPUT: «3␤»
 
 =head1 DESCRIPTION
 
-Module C<Algorithm::Dijkstra> implements a weighted graph and a
-C<shortest-paths> routine that finds the shortest distance from one source
-vertex to every other reachable vertex. Arc weights must be non-negative.
+Module C<Algorithm::Dijkstra> implements a weighted graph and routines that
+find the shortest distance from one source vertex to every other reachable
+vertex. Arc weights must be non-negative.
 
 The graph is undirected: adding an edge between two distinct vertices adds an
-arc in each direction. The routine uses a min-heap as its priority queue and
-lazy deletion: a vertex may be pushed several times as shorter distances are
-found, and entries that no longer match the best known distance are skipped
-when they are popped.
+arc in each direction. Both routines use a min-heap as their priority queue.
+C<shortest-paths> stores a tentative distance and predecessor as soon as a
+shorter route is found and discards stale heap entries when they are popped;
+its path table can therefore hold distances that are later improved.
+C<shortest-distances> stores a distance only when an entry is popped, so the
+first entry popped for a vertex settles it and later entries for that vertex
+are ignored.
 
-The result is a C<Map> containing only the vertices reachable from the source;
+The result is a C<Hash> containing only the vertices reachable from the source;
 the source itself is always present with distance zero.
 
 =head1 EXPORTS
 
-    use Algorithm::Dijkstra <Graph &shortest-paths>;
+    use Algorithm::Dijkstra <Graph &shortest-paths &shortest-distances>;
 
 The following symbols in the C<Algorithm::Dijkstra> namespace are all exported
 by default. To import specific symbols only, provide a list of symbol names to
@@ -119,15 +166,22 @@ A weighted undirected graph. See the Graph API section below.
 
 Defined as:
 
-    sub shortest-paths(Graph $graph, $source, Bool() :$with-prev --> Map)
+    sub shortest-paths(Graph $graph, $source --> Hash)
 
-Returns a C<Map> from every vertex reachable from C<$source> to its shortest
-distance in C<$graph>. Vertices that cannot be reached are absent, and the
-source is always present with distance zero.
+Returns a hash mapping every vertex reachable from C<$source> to a two-element
+list holding its shortest distance and the predecessor on a shortest path.
+Vertices that cannot be reached are absent, and the source is always present
+with distance zero and an undefined predecessor (C<Nil>).
 
-If C<$with-prev> is true, each value is a two-element list holding the distance
-and the predecessor on a shortest path. The predecessor of the source is
-undefined (C<Any>).
+=head2 sub shortest-distances
+
+Defined as:
+
+    sub shortest-distances(Graph $graph, $source --> Hash)
+
+Returns a hash mapping every vertex reachable from C<$source> to its shortest
+distance in C<$graph>, without recording predecessors. Vertices that cannot be
+reached are absent, and the source is always present with distance zero.
 
 =head1 GRAPH API
 

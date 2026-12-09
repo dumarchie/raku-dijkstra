@@ -3,7 +3,7 @@ use lib 'lib';
 use Test;
 use Algorithm::Dijkstra;
 
-my @expected = <Graph &shortest-paths>;
+my @expected = <Graph &shortest-paths &shortest-distances>;
 
 for @expected -> $name {
     ok Algorithm::Dijkstra::EXPORT::DEFAULT::{$name}:exists,

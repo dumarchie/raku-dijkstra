@@ -1,7 +1,7 @@
 use lib 'lib';
 
 use Test;
-use Algorithm::Dijkstra <Graph &shortest-paths>;
+use Algorithm::Dijkstra <Graph &shortest-paths &shortest-distances>;
 
 my @edges =
     ('A', 'B', 1),
@@ -13,21 +13,35 @@ my @edges =
 
 my $graph = Graph.new(:@edges);
 
-my %dist = shortest-paths($graph, 'A');
+# shortest-paths: distance and predecessor tuples
 
-is %dist<A>, 0, 'distance to source';
-is %dist<B>, 1, 'A-B';
-is %dist<C>, 3, 'A-B-C beats A-C';
-is %dist<D>, 4, 'A-B-C-D beats A-B-D';
-nok %dist<X>:exists, 'unreachable X is absent';
-nok %dist<Y>:exists, 'unreachable Y is absent';
+my %path = shortest-paths($graph, 'A');
 
-my %tree = shortest-paths($graph, 'A', :with-prev);
+isa-ok %path, Hash, 'shortest-paths returns a Hash';
+is %path<A>[0], 0, 'shortest-paths: distance to source';
+is-deeply %path<A>[1], Nil, 'shortest-paths: source has no predecessor';
+is-deeply %path<B>, (1, 'A'), 'shortest-paths: B distance and predecessor';
+is-deeply %path<C>, (3, 'B'), 'shortest-paths: C distance and predecessor';
+is-deeply %path<D>, (4, 'C'), 'shortest-paths: D distance and predecessor';
+nok %path<X>:exists, 'shortest-paths: unreachable X is absent';
+nok %path<Y>:exists, 'shortest-paths: unreachable Y is absent';
 
-is-deeply %tree<B>, (1, 'A'), 'B: distance and predecessor';
-is-deeply %tree<C>, (3, 'B'), 'C: distance and predecessor';
-is-deeply %tree<D>, (4, 'C'), 'D: distance and predecessor';
-nok %tree<A>[1].defined, 'source has no predecessor';
-nok %tree<X>:exists, 'unreachable X absent from tree result';
+# shortest-distances: no predecessor tracking
+
+my %distances = shortest-distances($graph, 'A');
+
+isa-ok %distances, Hash, 'shortest-distances returns a Hash';
+is %distances<A>, 0, 'shortest-distances: distance to source';
+is %distances<B>, 1, 'shortest-distances: A-B';
+is %distances<C>, 3, 'shortest-distances: A-B-C beats A-C';
+is %distances<D>, 4, 'shortest-distances: A-B-C-D beats A-B-D';
+nok %distances<X>:exists, 'shortest-distances: unreachable X is absent';
+nok %distances<Y>:exists, 'shortest-distances: unreachable Y is absent';
+
+my @zero = ('A', 'B', 0), ('B', 'A', 0);
+my $zero-graph = Graph.new(:edges(@zero));
+
+is-deeply shortest-distances($zero-graph, 'A'), { A => 0, B => 0 },
+    'shortest-distances: zero-weight edges terminate with final distances';
 
 done-testing;

@@ -14,25 +14,26 @@ SYNOPSIS
         ('A', 'C', 4),
     ];
 
-    my %dist = shortest-paths($graph, 'A');
-    say %dist<C>; # OUTPUT: «3␤»
+    my %path = shortest-paths($graph, 'A');
+    say %path<C>;    # OUTPUT: «(3 B)␤»
+    say %path<C>[0]; # OUTPUT: «3␤»
 
-    my %tree = shortest-paths($graph, 'A', :with-prev);
-    say %tree<C>; # OUTPUT: «(3 B)␤»
+    my %distances = shortest-distances($graph, 'A');
+    say %distances<C>; # OUTPUT: «3␤»
 
 DESCRIPTION
 ===========
 
-Module `Algorithm::Dijkstra` implements a weighted graph and a `shortest-paths` routine that finds the shortest distance from one source vertex to every other reachable vertex. Arc weights must be non-negative.
+Module `Algorithm::Dijkstra` implements a weighted graph and routines that find the shortest distance from one source vertex to every other reachable vertex. Arc weights must be non-negative.
 
-The graph is undirected: adding an edge between two distinct vertices adds an arc in each direction. The routine uses a min-heap as its priority queue and lazy deletion: a vertex may be pushed several times as shorter distances are found, and entries that no longer match the best known distance are skipped when they are popped.
+The graph is undirected: adding an edge between two distinct vertices adds an arc in each direction. Both routines use a min-heap as their priority queue. `shortest-paths` stores a tentative distance and predecessor as soon as a shorter route is found and discards stale heap entries when they are popped; its path table can therefore hold distances that are later improved. `shortest-distances` stores a distance only when an entry is popped, so the first entry popped for a vertex settles it and later entries for that vertex are ignored.
 
-The result is a `Map` containing only the vertices reachable from the source; the source itself is always present with distance zero.
+The result is a `Hash` containing only the vertices reachable from the source; the source itself is always present with distance zero.
 
 EXPORTS
 =======
 
-    use Algorithm::Dijkstra <Graph &shortest-paths>;
+    use Algorithm::Dijkstra <Graph &shortest-paths &shortest-distances>;
 
 The following symbols in the `Algorithm::Dijkstra` namespace are all exported by default. To import specific symbols only, provide a list of symbol names to `use`.
 
@@ -48,11 +49,18 @@ sub shortest-paths
 
 Defined as:
 
-    sub shortest-paths(Graph $graph, $source, Bool() :$with-prev --> Map)
+    sub shortest-paths(Graph $graph, $source --> Hash)
 
-Returns a `Map` from every vertex reachable from `$source` to its shortest distance in `$graph`. Vertices that cannot be reached are absent, and the source is always present with distance zero.
+Returns a hash mapping every vertex reachable from `$source` to a two-element list holding its shortest distance and the predecessor on a shortest path. Vertices that cannot be reached are absent, and the source is always present with distance zero and an undefined predecessor (`Nil`).
 
-If `$with-prev` is true, each value is a two-element list holding the distance and the predecessor on a shortest path. The predecessor of the source is undefined (`Any`).
+sub shortest-distances
+----------------------
+
+Defined as:
+
+    sub shortest-distances(Graph $graph, $source --> Hash)
+
+Returns a hash mapping every vertex reachable from `$source` to its shortest distance in `$graph`, without recording predecessors. Vertices that cannot be reached are absent, and the source is always present with distance zero.
 
 GRAPH API
 =========
