@@ -55,10 +55,9 @@ our sub shortest-paths(Graph $graph, $source --> Hash) is export {
     my $heap = min-heap(*.value cmp *.value);
     $heap.push($source => 0);
 
-    while $heap {
-        my $entry = $heap.pop;
-        my $u = $entry.key;
-        my $d = $entry.value;
+    for $heap.extract -> $offer {
+        my $u = $offer.key;
+        my $d = $offer.value;
         next if $d > %path{$u}[0];        # stale lazy-deletion entry
 
         # Relax every arc out of $u: if reaching $v through $u is shorter
@@ -90,11 +89,10 @@ our sub shortest-distances(Graph $graph, $source --> Hash) is export {
     my $heap = min-heap(*.value cmp *.value);
     $heap.push($source => 0);
 
-    while $heap {
-        my $entry = $heap.pop;
-        my $u = $entry.key;
+    for $heap.extract -> $offer {
+        my $u = $offer.key;
         next if %dist{$u}:exists;        # already settled by a smaller offer
-        my $d = $entry.value;
+        my $d = $offer.value;
         %dist{$u} = $d;
 
         # Relax every arc out of $u: offer each neighbor the distance through
