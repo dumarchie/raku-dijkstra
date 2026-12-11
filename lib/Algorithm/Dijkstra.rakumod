@@ -11,7 +11,11 @@ sub EXPORT(**@keys) {
 
 unit module Algorithm::Dijkstra;
 
-use BinaryHeap <&min-heap>;
+use BinaryHeap <GenHeap>;
+
+# Offers are (vertex, distance) pairs. Composing GenHeap once with a value
+# comparator avoids re-parameterizing the min-heap factory on every call.
+my class OfferHeap does GenHeap[*.value < *.value] { }
 
 class Graph is export {
     has %!adj;
@@ -52,7 +56,7 @@ our sub shortest-paths(Graph $graph, $source --> Hash) is export {
     my %path is default((Inf, Nil));
     %path{$source} = (0, Nil);
 
-    my $heap = min-heap(*.value cmp *.value);
+    my $heap = OfferHeap.new;
     $heap.push($source => 0);
 
     for $heap.extract -> $offer {
@@ -67,6 +71,7 @@ our sub shortest-paths(Graph $graph, $source --> Hash) is export {
             my $v = $edge.key;
             my $nd = $d + $edge.value;
             next unless $nd < %path{$v}[0];
+
             %path{$v} = ($nd, $u);
             $heap.push($v => $nd);
         }
@@ -86,12 +91,13 @@ our sub shortest-paths(Graph $graph, $source --> Hash) is export {
 our sub shortest-distances(Graph $graph, $source --> Hash) is export {
     my %dist;
 
-    my $heap = min-heap(*.value cmp *.value);
+    my $heap = OfferHeap.new;
     $heap.push($source => 0);
 
     for $heap.extract -> $offer {
         my $u = $offer.key;
         next if %dist{$u}:exists;        # already settled by a smaller offer
+
         my $d = $offer.value;
         %dist{$u} = $d;
 
