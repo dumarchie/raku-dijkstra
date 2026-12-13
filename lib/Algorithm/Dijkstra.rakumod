@@ -89,7 +89,7 @@ our sub shortest-paths(Graph $graph, $source --> Hash) is export {
 # heap pops in non-decreasing order.  A vertex that has already been popped is
 # skipped, so %dist holds only final distances and no predecessor is recorded.
 our sub shortest-distances(Graph $graph, $source --> Hash) is export {
-    my %dist;
+    my %dist{Mu};
 
     my $heap = OfferHeap.new;
     $heap.push($source => 0);

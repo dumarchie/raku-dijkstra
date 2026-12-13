@@ -22,10 +22,12 @@ sub MAIN(
 
     my $graph = Graph.new(:@edges);
 
+    # A $-sigilled variable holds the returned hash as it is; assigning to a
+    # %distances would copy every entry into a new, Str-keyed hash first.
     my $start = now;
-    my %distances = shortest-distances($graph, $source);
+    my $distances = shortest-distances($graph, $source);
     my $elapsed = (now - $start) * 1000;
 
     printf "shortest-distances: %d reached, %.2fms\n",
-        %distances.elems, $elapsed;
+        $distances.elems, $elapsed;
 }

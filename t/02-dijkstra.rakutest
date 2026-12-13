@@ -31,20 +31,26 @@ nok $paths<Y>:exists, 'shortest-paths: unreachable Y is absent';
 
 # shortest-distances: no predecessor tracking
 
-my %distances = shortest-distances($graph, 'A');
+# A $-sigilled variable keeps the returned hash as it is; assigning to a
+# %distances would copy the entries into a new Str-keyed hash and stringify the
+# vertices.
+my $distances = shortest-distances($graph, 'A');
 
-isa-ok %distances, Hash, 'shortest-distances returns a Hash';
-is %distances<A>, 0, 'shortest-distances: distance to source';
-is %distances<B>, 1, 'shortest-distances: A-B';
-is %distances<C>, 3, 'shortest-distances: A-B-C beats A-C';
-is %distances<D>, 4, 'shortest-distances: A-B-C-D beats A-B-D';
-nok %distances<X>:exists, 'shortest-distances: unreachable X is absent';
-nok %distances<Y>:exists, 'shortest-distances: unreachable Y is absent';
+isa-ok $distances, Hash, 'shortest-distances returns a Hash';
+ok $distances.keyof === Mu, 'shortest-distances: the keys of the Hash are not stringified';
+is $distances<A>, 0, 'shortest-distances: distance to source';
+is $distances<B>, 1, 'shortest-distances: A-B';
+is $distances<C>, 3, 'shortest-distances: A-B-C beats A-C';
+is $distances<D>, 4, 'shortest-distances: A-B-C-D beats A-B-D';
+nok $distances<X>:exists, 'shortest-distances: unreachable X is absent';
+nok $distances<Y>:exists, 'shortest-distances: unreachable Y is absent';
 
 my @zero = ('A', 'B', 0), ('B', 'A', 0);
 my $zero-graph = Graph.new(:edges(@zero));
 
-is-deeply shortest-distances($zero-graph, 'A'), { A => 0, B => 0 },
+my %expected{Mu} = A => 0, B => 0;
+
+is-deeply shortest-distances($zero-graph, 'A'), %expected,
     'shortest-distances: zero-weight edges terminate with final distances';
 
 done-testing;
