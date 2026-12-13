@@ -26,7 +26,7 @@ DESCRIPTION
 
 Module `Algorithm::Dijkstra` implements a weighted graph and routines that find the shortest distance from one source vertex to every other reachable vertex. Arc weights must be non-negative.
 
-The graph is undirected: adding an edge between two distinct vertices adds an arc in each direction. Both routines use a min-heap as their priority queue. `shortest-paths` stores a tentative distance and predecessor as soon as a shorter route is found and discards stale heap entries when they are popped; its path table can therefore hold distances that are later improved. `shortest-distances` stores a distance only when an entry is popped, so the first entry popped for a vertex settles it and later entries for that vertex are ignored.
+The graph is undirected: adding an edge between two distinct vertices adds an arc in each direction. Both routines use a min-heap as their priority queue. `shortest-paths` stores a tentative distance and predecessor as soon as a shorter route is found and discards stale heap entries when they are popped; its path table can therefore hold distances that are later improved. `shortest-distances` stores a distance only when an entry is popped, so the first entry popped for a vertex settles it and later entries for that vertex are never offered: once a vertex is settled, arcs into it are skipped because its distance is already final.
 
 The result is a `Hash` containing only the vertices reachable from the source; the source itself is always present with distance zero.
 

@@ -4,8 +4,8 @@ use lib 'benchmark/lib';
 use Algorithm::Dijkstra <Graph &shortest-distances>;
 use EdgeGen;
 
-constant VERTICES = 2**13;
-constant EDGES    = 2**14;
+constant VERTICES = 2**14;
+constant EDGES    = 2**15;
 constant SEED     = 42;
 
 sub MAIN(

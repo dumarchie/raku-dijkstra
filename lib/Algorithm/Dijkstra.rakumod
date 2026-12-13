@@ -84,10 +84,10 @@ our sub shortest-paths(Graph $graph, $source --> Hash) is export {
 # Single-source shortest distances for non-negative arc weights.
 #
 # Unlike shortest-paths, there is no tentative distance table.  Each arc is
-# offered with the distance of the route that produced it, and the first offer
-# popped for a vertex is final because the heap pops in non-decreasing order.
-# A vertex that has already been popped is skipped, so %dist holds only final
-# distances and no predecessor is recorded.
+# offered with the distance of the route that produced it, unless its target is
+# already settled, and the first offer popped for a vertex is final because the
+# heap pops in non-decreasing order.  A vertex that has already been popped is
+# skipped, so %dist holds only final distances and no predecessor is recorded.
 our sub shortest-distances(Graph $graph, $source --> Hash) is export {
     my %dist;
 
@@ -95,16 +95,20 @@ our sub shortest-distances(Graph $graph, $source --> Hash) is export {
     $heap.push($source => 0);
 
     for $heap.extract -> $offer {
-        my $u = $offer.key;
-        next if %dist{$u}:exists;        # already settled by a smaller offer
+        my $target := $offer.key;
+        next if %dist{$target}:exists;  # already settled by a smaller offer
 
-        my $d = $offer.value;
-        %dist{$u} = $d;
+        my $dist := $offer.value;
+        %dist{$target} = $dist;
 
-        # Relax every arc out of $u: offer each neighbor the distance through
-        # $u.  Duplicate offers are harmless; the smallest one settles first.
-        for $graph.adjacency($u) -> $edge {
-            $heap.push($edge.key => $d + $edge.value);
+        # Relax every arc out of the settled vertex.  A target that is already
+        # settled has a final distance, so no route through this vertex can
+        # undercut it and the offer would only be discarded when popped.  Other
+        # targets may still be offered repeatedly; the smallest wins.
+        for $graph.adjacency($target) -> $arc {
+            $target := $arc.key;
+            $heap.push($target => $dist + $arc.value)
+              unless %dist{$target}:exists;
         }
     }
 
@@ -147,7 +151,8 @@ shorter route is found and discards stale heap entries when they are popped;
 its path table can therefore hold distances that are later improved.
 C<shortest-distances> stores a distance only when an entry is popped, so the
 first entry popped for a vertex settles it and later entries for that vertex
-are ignored.
+are never offered: once a vertex is settled, arcs into it are skipped because
+its distance is already final.
 
 The result is a C<Hash> containing only the vertices reachable from the source;
 the source itself is always present with distance zero.
