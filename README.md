@@ -14,9 +14,9 @@ SYNOPSIS
         ('A', 'C', 4),
     ];
 
-    my %path = shortest-paths($graph, 'A');
-    say %path<C>;    # OUTPUT: «(3 B)␤»
-    say %path<C>[0]; # OUTPUT: «3␤»
+    my $path = shortest-paths($graph, 'A');
+    say $path<C>;       # OUTPUT: «B => 3␤»
+    say $path<C>.value; # OUTPUT: «3␤»
 
     my %distances = shortest-distances($graph, 'A');
     say %distances<C>; # OUTPUT: «3␤»
@@ -51,7 +51,7 @@ Defined as:
 
     sub shortest-paths(Graph $graph, $source --> Hash)
 
-Returns a hash mapping every vertex reachable from `$source` to a two-element list holding its shortest distance and the predecessor on a shortest path. Vertices that cannot be reached are absent, and the source is always present with distance zero and an undefined predecessor (`Nil`).
+Returns a hash mapping every vertex reachable from `$source` to a pair holding the predecessor on its shortest path and its shortest distance, in that order: the predecessor is the pair's key (`.key`) and the distance its value (`.value`). Vertices that cannot be reached are absent, and the source is always present with distance zero and an undefined predecessor (`Nil`).
 
 sub shortest-distances
 ----------------------

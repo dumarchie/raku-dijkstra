@@ -21,11 +21,11 @@ my $paths = shortest-paths($graph, 'A');
 
 isa-ok $paths, Hash, 'shortest-paths returns a Hash';
 ok $paths.keyof === Mu, 'shortest-paths: the keys of the Hash are not stringified';
-is $paths<A>[0], 0, 'shortest-paths: distance to source';
-is-deeply $paths<A>[1], Nil, 'shortest-paths: source has no predecessor';
-is-deeply $paths<B>, (1, 'A'), 'shortest-paths: B distance and predecessor';
-is-deeply $paths<C>, (3, 'B'), 'shortest-paths: C distance and predecessor';
-is-deeply $paths<D>, (4, 'C'), 'shortest-paths: D distance and predecessor';
+is $paths<A>.value, 0, 'shortest-paths: distance to source';
+is-deeply $paths<A>.key, Nil, 'shortest-paths: source has no predecessor';
+is-deeply $paths<B>, ('A' => 1), 'shortest-paths: B predecessor and distance';
+is-deeply $paths<C>, ('B' => 3), 'shortest-paths: C predecessor and distance';
+is-deeply $paths<D>, ('C' => 4), 'shortest-paths: D predecessor and distance';
 nok $paths<X>:exists, 'shortest-paths: unreachable X is absent';
 nok $paths<Y>:exists, 'shortest-paths: unreachable Y is absent';
 

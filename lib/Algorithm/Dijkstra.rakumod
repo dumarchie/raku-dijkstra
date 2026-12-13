@@ -38,23 +38,26 @@ class Graph is export {
 
 # Single-source shortest paths for non-negative arc weights.
 #
-# %path maps every reached vertex to a (distance, predecessor) pair.  It is
+# %path maps every reached vertex to a (predecessor => distance) pair.  It is
 # written during relaxation, before a vertex is popped, so its distance is a
 # tentative best candidate, not necessarily the final distance: a value may
 # still be lowered.  Each improving relaxation stores the new pair and pushes a
 # new offer.  When an offer is popped it is either the best candidate for that
 # vertex (and therefore final) or an older, larger offer left behind by a later
-# improvement.  Comparing it with %path{$u}[0] discards the latter.  This is
-# Dijkstra's relaxation step with decrease-key replaced by lazy deletion.
+# improvement.  Comparing it with %path{$target}.value discards the latter.  This
+# is Dijkstra's relaxation step with decrease-key replaced by lazy deletion.
 #
-# The default pair (Inf, Nil) treats an unreached vertex as infinitely far
-# away without storing an entry for it.
+# The default pair (predecessor Nil, distance Inf) treats an unreached vertex as
+# infinitely far away without storing an entry for it.
 #
 # Keeping the predecessor next to the distance lets the routine return the path
 # tree directly, with no second hash to merge at the end.
 our sub shortest-paths(Graph $graph, $source --> Hash) is export {
-    my %path{Mu} is default((Inf, Nil));
-    %path{$source} = (0, Nil);
+    # Pair.new, not `Nil => 0`: the => operator stringifies an undefined key, so
+    # `Nil => 0` would record the string "Nil" as the source's predecessor
+    # instead of an undefined one.
+    my %path{Mu} is default(Pair.new(Nil, Inf));
+    %path{$source} = Pair.new(Nil, 0);
 
     my $heap = OfferHeap.new;
     $heap.push($source => 0);
@@ -62,7 +65,7 @@ our sub shortest-paths(Graph $graph, $source --> Hash) is export {
     for $heap.extract -> $offer {
         my $target := $offer.key;
         my $dist := $offer.value;
-        next if $dist > %path{$target}[0];  # already settled by a smaller offer
+        next if $dist > %path{$target}.value;  # already settled by a smaller offer
 
         # Relax every arc out of $target: if reaching the next vertex through
         # $target is shorter than the best distance known for that vertex, lower
@@ -70,9 +73,9 @@ our sub shortest-paths(Graph $graph, $source --> Hash) is export {
         for $graph.adjacency($target) -> $arc {
             my $next := $arc.key;
             my $nd := $dist + $arc.value;
-            next unless $nd < %path{$next}[0];
+            next unless $nd < %path{$next}.value;
 
-            %path{$next} = ($nd, $target);
+            %path{$next} = $target => $nd;
             $heap.push($next => $nd);
         }
     }
@@ -131,9 +134,9 @@ Algorithm::Dijkstra - Single-source shortest paths for weighted graphs
         ('A', 'C', 4),
     ];
 
-    my %path = shortest-paths($graph, 'A');
-    say %path<C>;    # OUTPUT: «(3 B)␤»
-    say %path<C>[0]; # OUTPUT: «3␤»
+    my $path = shortest-paths($graph, 'A');
+    say $path<C>;       # OUTPUT: «B => 3␤»
+    say $path<C>.value; # OUTPUT: «3␤»
 
     my %distances = shortest-distances($graph, 'A');
     say %distances<C>; # OUTPUT: «3␤»
@@ -177,10 +180,11 @@ Defined as:
 
     sub shortest-paths(Graph $graph, $source --> Hash)
 
-Returns a hash mapping every vertex reachable from C<$source> to a two-element
-list holding its shortest distance and the predecessor on a shortest path.
-Vertices that cannot be reached are absent, and the source is always present
-with distance zero and an undefined predecessor (C<Nil>).
+Returns a hash mapping every vertex reachable from C<$source> to a pair holding
+the predecessor on its shortest path and its shortest distance, in that order:
+the predecessor is the pair's key (C<.key>) and the distance its value
+(C<.value>). Vertices that cannot be reached are absent, and the source is
+always present with distance zero and an undefined predecessor (C<Nil>).
 
 =head2 sub shortest-distances
 
