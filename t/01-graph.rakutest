@@ -24,4 +24,14 @@ is-deeply $graph.adjacency($vertex).sort,
           ('B' => 6, 'D' => 0, 'F' => 6, 'F' => 7),
           "adjacency of $vertex";
 
+# A vertex keeps its own type, so a key matches only the vertex that was added.
+my $ints = Graph.new(:edges[(20, 30, 4),]);
+
+is-deeply $ints.adjacency(20).sort, (30 => 4,),
+    'adjacency: Int key finds the Int vertex';
+is-deeply $ints.adjacency('20').sort, (),
+    'adjacency: Str key does not find the Int vertex';
+is-deeply $ints.adjacency(IntStr.new(20, '20')).sort, (),
+    'adjacency: IntStr key does not find the Int vertex';
+
 done-testing;

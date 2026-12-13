@@ -18,7 +18,7 @@ use BinaryHeap <GenHeap>;
 my class OfferHeap does GenHeap[*.value < *.value] { }
 
 class Graph is export {
-    has %!adj;
+    has %!adj{Mu};
 
     proto method new(|) {*}
     multi method new(:@edges!) {
@@ -53,27 +53,27 @@ class Graph is export {
 # Keeping the predecessor next to the distance lets the routine return the path
 # tree directly, with no second hash to merge at the end.
 our sub shortest-paths(Graph $graph, $source --> Hash) is export {
-    my %path is default((Inf, Nil));
+    my %path{Mu} is default((Inf, Nil));
     %path{$source} = (0, Nil);
 
     my $heap = OfferHeap.new;
     $heap.push($source => 0);
 
     for $heap.extract -> $offer {
-        my $u = $offer.key;
-        my $d = $offer.value;
-        next if $d > %path{$u}[0];        # stale lazy-deletion entry
+        my $target := $offer.key;
+        my $dist := $offer.value;
+        next if $dist > %path{$target}[0];  # already settled by a smaller offer
 
-        # Relax every arc out of $u: if reaching $v through $u is shorter
-        # than the best distance known for $v, lower that distance, record
-        # the predecessor, and queue the improved offer.
-        for $graph.adjacency($u) -> $edge {
-            my $v = $edge.key;
-            my $nd = $d + $edge.value;
-            next unless $nd < %path{$v}[0];
+        # Relax every arc out of $target: if reaching the next vertex through
+        # $target is shorter than the best distance known for that vertex, lower
+        # that distance, record the predecessor, and queue the improved offer.
+        for $graph.adjacency($target) -> $arc {
+            my $next := $arc.key;
+            my $nd := $dist + $arc.value;
+            next unless $nd < %path{$next}[0];
 
-            %path{$v} = ($nd, $u);
-            $heap.push($v => $nd);
+            %path{$next} = ($nd, $target);
+            $heap.push($next => $nd);
         }
     }
 
