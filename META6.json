@@ -15,5 +15,5 @@
     "test-depends" : [ ],
     "resources" : [ ],
     "tags" : [ "graph", "dijkstra", "shortest-path" ],
-    "source-url" : "git://github.com/dumarchie/raku-dijkstra.git"
+    "source-url" : "https://github.com/dumarchie/raku-dijkstra.git"
 }
