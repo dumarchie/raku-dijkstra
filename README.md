@@ -26,7 +26,7 @@ DESCRIPTION
 
 Module `Algorithm::Dijkstra` implements a weighted graph and routines that find the shortest distance from one source vertex to every other reachable vertex. Arc weights must be non-negative.
 
-The graph is undirected: adding an edge between two distinct vertices adds an arc in each direction. Both routines use a min-heap as their priority queue. `shortest-paths` stores a tentative distance and predecessor as soon as a shorter route is found and discards stale heap entries when they are popped; its path table can therefore hold distances that are later improved. `shortest-distances` stores a distance only when an entry is popped, so the first entry popped for a vertex settles it and later entries for that vertex are never offered: once a vertex is settled, arcs into it are skipped because its distance is already final.
+The graph is undirected: adding an edge between two distinct vertices adds an arc in each direction. Both routines use a min-heap as their priority queue. Both store a tentative distance as soon as a shorter route is found and discard stale heap entries when they are popped, so their tables can hold distances that are later improved; the first entry popped for a vertex is its final distance. `shortest-paths` stores the predecessor on the route that produced the distance alongside it, and `shortest-distances` stores the distance alone.
 
 The result is a `Hash` containing only the vertices reachable from the source; the source itself is always present with distance zero.
 
@@ -60,7 +60,7 @@ Defined as:
 
     sub shortest-distances(Graph $graph, $source --> Hash)
 
-Returns a hash mapping every vertex reachable from `$source` to its shortest distance in `$graph`, without predecessors. It computes the same path tree as `shortest-paths` and keeps only the distances, which is faster than searching without a predecessor table. Vertices that cannot be reached are absent, and the source is always present with distance zero.
+Returns a hash mapping every vertex reachable from `$source` to its shortest distance in `$graph`, without predecessors. It runs the same search as `shortest-paths`, relaxing an arc only when it lowers the distance known for the arc's target, and records no path tree. Vertices that cannot be reached are absent, and the source is always present with distance zero.
 
 GRAPH API
 =========

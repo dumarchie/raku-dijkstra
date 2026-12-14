@@ -86,16 +86,35 @@ our sub shortest-paths(Graph $graph, $source --> Hash) is export {
 
 # Single-source shortest distances for non-negative arc weights.
 #
-# This projects the result of shortest-paths, keeping the vertex keys and
-# dropping the predecessors.  Searching without a predecessor table looks
-# leaner but is slower: without a tentative distance to compare against, such a
-# routine offers an arc on the heap for every arc to a vertex it has not settled
-# yet and pushes about 56% more offers than shortest-paths does.  The extra
-# offers cost more than this one pass over the finished table.
+# This mirrors shortest-paths, with %dist holding a tentative distance instead
+# of a (predecessor => distance) pair.  The relaxation and lazy deletion are the
+# same: an improving relaxation stores the new distance and pushes a new offer,
+# and a popped offer that is larger than the distance recorded for its target is
+# stale and skipped.  %dist therefore holds final distances once the search is
+# done, with no projection pass over the result.
 our sub shortest-distances(Graph $graph, $source --> Hash) is export {
-    my $paths = shortest-paths($graph, $source);
+    my %dist{Mu} is default(Inf);
+    %dist{$source} = 0;
 
-    my %dist{Mu} = $paths.map({ .key => .value.value });
+    my $heap = OfferHeap.new;
+    $heap.push($source => 0);
+
+    for $heap.extract -> $offer {
+        my $target := $offer.key;
+        my $dist := $offer.value;
+        next if $dist > %dist{$target};  # already settled by a smaller offer
+
+        for $graph.adjacency($target) -> $arc {
+            my $next := $arc.key;
+            my $nd := $dist + $arc.value;
+            next unless $nd < %dist{$next};
+
+            %dist{$next} = $nd;
+            $heap.push($next => $nd);
+        }
+    }
+
+    %dist;
 }
 
 =begin pod
@@ -129,13 +148,11 @@ vertex. Arc weights must be non-negative.
 
 The graph is undirected: adding an edge between two distinct vertices adds an
 arc in each direction. Both routines use a min-heap as their priority queue.
-C<shortest-paths> stores a tentative distance and predecessor as soon as a
-shorter route is found and discards stale heap entries when they are popped;
-its path table can therefore hold distances that are later improved.
-C<shortest-distances> stores a distance only when an entry is popped, so the
-first entry popped for a vertex settles it and later entries for that vertex
-are never offered: once a vertex is settled, arcs into it are skipped because
-its distance is already final.
+Both store a tentative distance as soon as a shorter route is found and discard
+stale heap entries when they are popped, so their tables can hold distances that
+are later improved; the first entry popped for a vertex is its final distance.
+C<shortest-paths> stores the predecessor on the route that produced the
+distance alongside it, and C<shortest-distances> stores the distance alone.
 
 The result is a C<Hash> containing only the vertices reachable from the source;
 the source itself is always present with distance zero.
@@ -173,10 +190,10 @@ Defined as:
     sub shortest-distances(Graph $graph, $source --> Hash)
 
 Returns a hash mapping every vertex reachable from C<$source> to its shortest
-distance in C<$graph>, without predecessors. It computes the same path tree as
-C<shortest-paths> and keeps only the distances, which is faster than searching
-without a predecessor table. Vertices that cannot be reached are absent, and the
-source is always present with distance zero.
+distance in C<$graph>, without predecessors. It runs the same search as
+C<shortest-paths>, relaxing an arc only when it lowers the distance known for
+the arc's target, and records no path tree. Vertices that cannot be reached are
+absent, and the source is always present with distance zero.
 
 =head1 GRAPH API
 
