@@ -1,0 +1,19 @@
+{
+    "perl" : "6.c",
+    "name" : "Algorithm::Dijkstra",
+    "api"  : "1",
+    "auth" : "zef:dumarchie",
+    "version" : "1.0.0",
+    "description" : "Single-source shortest paths for weighted graphs",
+    "authors" : [ "Peter du Marchie van Voorthuysen" ],
+    "license" : "Artistic-2.0",
+    "provides" : {
+        "Algorithm::Dijkstra" : "lib/Algorithm/Dijkstra.rakumod"
+    },
+    "depends" : [ "BinaryHeap" ],
+    "build-depends" : [ ],
+    "test-depends" : [ ],
+    "resources" : [ ],
+    "tags" : [ "graph", "dijkstra", "shortest-path" ],
+    "source-url" : "git://github.com/dumarchie/raku-dijkstra.git"
+}
