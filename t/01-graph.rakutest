@@ -1,7 +1,7 @@
 use lib 'lib';
 
 use Test;
-use Algorithm::Dijkstra <Graph>;
+use Algorithm::Dijkstra <&graph>;
 
 # A fixed graph: ten undirected weighted edges, including self-loops on B and E.
 my @edges =
@@ -16,7 +16,7 @@ my @edges =
     ('E', 'E', 3),
     ('D', 'F', 7);
 
-my $graph = Graph.new(:@edges);
+my $graph = graph(:@edges);
 
 # A self-loop is a single incident edge, so it contributes one entry.
 my $vertex = 'B';
@@ -25,7 +25,7 @@ is-deeply $graph.adjacency($vertex).sort,
           "adjacency of $vertex";
 
 # A vertex keeps its own type, so a key matches only the vertex that was added.
-my $ints = Graph.new(:edges[(20, 30, 4),]);
+my $ints = graph(:edges[(20, 30, 4),]);
 
 is-deeply $ints.adjacency(20).sort, (30 => 4,),
     'adjacency: Int key finds the Int vertex';

@@ -17,7 +17,10 @@ use BinaryHeap <GenHeap>;
 # comparator avoids re-parameterizing the min-heap factory on every call.
 my class OfferHeap does GenHeap[*.value < *.value] { }
 
-class Graph is export {
+# Lexically scoped, like OfferHeap: callers build a graph with graph(), so the
+# type is neither exported nor nameable, and the representation can be replaced
+# without changing the exported API.
+my class Graph {
     has %!adj{Mu};
 
     proto method new(|) {*}
@@ -35,6 +38,11 @@ class Graph is export {
 
     method adjacency($vertex) { %!adj{$vertex}.values }
 }
+
+# Constructs a graph from a list of (u, v, w) triples.  This is the only
+# exported way to make a graph, so a different representation can become the
+# default without callers naming its type.
+our sub graph(:@edges! --> Graph) is export { Graph.new(:@edges) }
 
 # Single-source shortest paths for non-negative arc weights.
 #
@@ -127,11 +135,11 @@ Algorithm::Dijkstra - Single-source shortest paths for weighted graphs
 
     use Algorithm::Dijkstra;
 
-    my $graph = Graph.new: :edges[
+    my $graph = graph(edges => [
         ('A', 'B', 1),
         ('B', 'C', 2),
         ('A', 'C', 4),
-    ];
+    ]);
 
     my $path = shortest-paths($graph, 'A');
     say $path<C>;       # OUTPUT: «B => 3␤»
@@ -159,45 +167,51 @@ the source itself is always present with distance zero.
 
 =head1 EXPORTS
 
-    use Algorithm::Dijkstra <Graph &shortest-paths &shortest-distances>;
+    use Algorithm::Dijkstra <&graph &shortest-paths &shortest-distances>;
 
 The following symbols in the C<Algorithm::Dijkstra> namespace are all exported
 by default. To import specific symbols only, provide a list of symbol names to
 C<use>.
 
-=head2 class Graph
+=head2 sub graph
 
-    class Graph { }
+Defined as:
 
-A weighted undirected graph. See the Graph API section below.
+    sub graph(:@edges!)
+
+Constructs a graph from a list of C<(u, v, w)> triples, each an undirected edge
+of weight C<w>. The C<edges> argument is mandatory. This is a convenience
+routine for constructing a graph that implements the graph API described below.
 
 =head2 sub shortest-paths
 
 Defined as:
 
-    sub shortest-paths(Graph $graph, $source --> Hash)
+    sub shortest-paths($graph, $source --> Hash)
 
 Returns a hash mapping every vertex reachable from C<$source> to a pair holding
 the predecessor on its shortest path and its shortest distance, in that order:
 the predecessor is the pair's key (C<.key>) and the distance its value
-(C<.value>). Vertices that cannot be reached are absent, and the source is
-always present with distance zero and an undefined predecessor (C<Nil>).
+(C<.value>). C<$graph> is a graph made by C<graph>. Vertices that cannot be
+reached are absent, and the source is always present with distance zero and an
+undefined predecessor (C<Nil>).
 
 =head2 sub shortest-distances
 
 Defined as:
 
-    sub shortest-distances(Graph $graph, $source --> Hash)
+    sub shortest-distances($graph, $source --> Hash)
 
 Returns a hash mapping every vertex reachable from C<$source> to its shortest
-distance in C<$graph>, without predecessors. It runs the same search as
-C<shortest-paths>, relaxing an arc only when it lowers the distance known for
-the arc's target, and records no path tree. Vertices that cannot be reached are
-absent, and the source is always present with distance zero.
+distance in C<$graph>, without predecessors. C<$graph> is a graph made by
+C<graph>. It runs the same search as C<shortest-paths>, relaxing an arc only
+when it lowers the distance known for the arc's target, and records no path
+tree. Vertices that cannot be reached are absent, and the source is always
+present with distance zero.
 
 =head1 GRAPH API
 
-This section documents the methods provided by class C<Graph>.
+This section documents the methods provided by the graph returned by C<graph>.
 
 =head2 method adjacency
 
@@ -216,15 +230,6 @@ Defined as:
 
 Adds each C<(u, v, w)> triple as an undirected edge of weight C<w> and returns
 the graph. An edge from a vertex to itself is stored once.
-
-=head2 method new
-
-Defined as:
-
-    method new(:@edges)
-
-Constructs a graph from a list of C<(u, v, w)> triples. The C<edges> argument
-is mandatory.
 
 =head1 SEE ALSO
 

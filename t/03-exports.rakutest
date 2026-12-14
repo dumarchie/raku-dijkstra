@@ -3,11 +3,21 @@ use lib 'lib';
 use Test;
 use Algorithm::Dijkstra;
 
-my @expected = <Graph &shortest-paths &shortest-distances>;
+my @expected = <&graph &shortest-paths &shortest-distances>;
 
 for @expected -> $name {
     ok Algorithm::Dijkstra::EXPORT::DEFAULT::{$name}:exists,
         "$name is in the default export package";
 }
+
+# Importing without a list installs the default export package.
+ok &graph ~~ Callable, 'graph is imported by default';
+
+# The graph type is an implementation detail: callers build graphs with graph(),
+# so asking for the class by name fails instead of importing it.
+nok Algorithm::Dijkstra::EXPORT::DEFAULT::{'Graph'}:exists,
+    'Graph is not in the default export package';
+throws-like { EVAL 'use Algorithm::Dijkstra <Graph>;' }, X::Comp,
+    'requesting Graph from the import list fails';
 
 done-testing;

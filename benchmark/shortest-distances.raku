@@ -1,7 +1,7 @@
 use lib 'lib';
 use lib 'benchmark/lib';
 
-use Algorithm::Dijkstra <Graph &shortest-distances>;
+use Algorithm::Dijkstra <&graph &shortest-distances>;
 use EdgeGen;
 
 constant VERTICES = 2**14;
@@ -20,7 +20,7 @@ sub MAIN(
         seed     => $seed,
     );
 
-    my $graph = Graph.new(:@edges);
+    my $graph = graph(:@edges);
 
     # A $-sigilled variable holds the returned hash as it is; assigning to a
     # %distances would copy every entry into a new, Str-keyed hash first.

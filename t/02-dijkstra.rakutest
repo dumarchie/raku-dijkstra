@@ -1,7 +1,7 @@
 use lib 'lib';
 
 use Test;
-use Algorithm::Dijkstra <Graph &shortest-paths &shortest-distances>;
+use Algorithm::Dijkstra <&graph &shortest-paths &shortest-distances>;
 
 my @edges =
     ('A', 'B', 1),
@@ -11,7 +11,7 @@ my @edges =
     ('C', 'D', 1),
     ('X', 'Y', 1);   # a disconnected component
 
-my $graph = Graph.new(:@edges);
+my $graph = graph(:@edges);
 
 # shortest-paths: distance and predecessor tuples
 
@@ -46,7 +46,7 @@ nok $distances<X>:exists, 'shortest-distances: unreachable X is absent';
 nok $distances<Y>:exists, 'shortest-distances: unreachable Y is absent';
 
 my @zero = ('A', 'B', 0), ('B', 'A', 0);
-my $zero-graph = Graph.new(:edges(@zero));
+my $zero-graph = graph(:edges(@zero));
 
 my %expected{Mu} = A => 0, B => 0;
 

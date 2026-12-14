@@ -8,11 +8,11 @@ SYNOPSIS
 
     use Algorithm::Dijkstra;
 
-    my $graph = Graph.new: :edges[
+    my $graph = graph(edges => [
         ('A', 'B', 1),
         ('B', 'C', 2),
         ('A', 'C', 4),
-    ];
+    ]);
 
     my $path = shortest-paths($graph, 'A');
     say $path<C>;       # OUTPUT: «B => 3␤»
@@ -33,39 +33,41 @@ The result is a `Hash` containing only the vertices reachable from the source; t
 EXPORTS
 =======
 
-    use Algorithm::Dijkstra <Graph &shortest-paths &shortest-distances>;
+    use Algorithm::Dijkstra <&graph &shortest-paths &shortest-distances>;
 
 The following symbols in the `Algorithm::Dijkstra` namespace are all exported by default. To import specific symbols only, provide a list of symbol names to `use`.
 
-class Graph
------------
+sub graph
+---------
 
-    class Graph { }
+Defined as:
 
-A weighted undirected graph. See the Graph API section below.
+    sub graph(:@edges!)
+
+Constructs a graph from a list of `(u, v, w)` triples, each an undirected edge of weight `w`. The `edges` argument is mandatory. This is a convenience routine for constructing a graph that implements the graph API described below.
 
 sub shortest-paths
 ------------------
 
 Defined as:
 
-    sub shortest-paths(Graph $graph, $source --> Hash)
+    sub shortest-paths($graph, $source --> Hash)
 
-Returns a hash mapping every vertex reachable from `$source` to a pair holding the predecessor on its shortest path and its shortest distance, in that order: the predecessor is the pair's key (`.key`) and the distance its value (`.value`). Vertices that cannot be reached are absent, and the source is always present with distance zero and an undefined predecessor (`Nil`).
+Returns a hash mapping every vertex reachable from `$source` to a pair holding the predecessor on its shortest path and its shortest distance, in that order: the predecessor is the pair's key (`.key`) and the distance its value (`.value`). `$graph` is a graph made by `graph`. Vertices that cannot be reached are absent, and the source is always present with distance zero and an undefined predecessor (`Nil`).
 
 sub shortest-distances
 ----------------------
 
 Defined as:
 
-    sub shortest-distances(Graph $graph, $source --> Hash)
+    sub shortest-distances($graph, $source --> Hash)
 
-Returns a hash mapping every vertex reachable from `$source` to its shortest distance in `$graph`, without predecessors. It runs the same search as `shortest-paths`, relaxing an arc only when it lowers the distance known for the arc's target, and records no path tree. Vertices that cannot be reached are absent, and the source is always present with distance zero.
+Returns a hash mapping every vertex reachable from `$source` to its shortest distance in `$graph`, without predecessors. `$graph` is a graph made by `graph`. It runs the same search as `shortest-paths`, relaxing an arc only when it lowers the distance known for the arc's target, and records no path tree. Vertices that cannot be reached are absent, and the source is always present with distance zero.
 
 GRAPH API
 =========
 
-This section documents the methods provided by class `Graph`.
+This section documents the methods provided by the graph returned by `graph`.
 
 method adjacency
 ----------------
@@ -84,15 +86,6 @@ Defined as:
     method add-edges(@edges)
 
 Adds each `(u, v, w)` triple as an undirected edge of weight `w` and returns the graph. An edge from a vertex to itself is stored once.
-
-method new
-----------
-
-Defined as:
-
-    method new(:@edges)
-
-Constructs a graph from a list of `(u, v, w)` triples. The `edges` argument is mandatory.
 
 SEE ALSO
 ========
