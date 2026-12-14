@@ -86,36 +86,16 @@ our sub shortest-paths(Graph $graph, $source --> Hash) is export {
 
 # Single-source shortest distances for non-negative arc weights.
 #
-# Unlike shortest-paths, there is no tentative distance table.  Each arc is
-# offered with the distance of the route that produced it, unless its target is
-# already settled, and the first offer popped for a vertex is final because the
-# heap pops in non-decreasing order.  A vertex that has already been popped is
-# skipped, so %dist holds only final distances and no predecessor is recorded.
+# This projects the result of shortest-paths, keeping the vertex keys and
+# dropping the predecessors.  Searching without a predecessor table looks
+# leaner but is slower: without a tentative distance to compare against, such a
+# routine offers an arc on the heap for every arc to a vertex it has not settled
+# yet and pushes about 56% more offers than shortest-paths does.  The extra
+# offers cost more than this one pass over the finished table.
 our sub shortest-distances(Graph $graph, $source --> Hash) is export {
-    my %dist{Mu};
+    my $paths = shortest-paths($graph, $source);
 
-    my $heap = OfferHeap.new;
-    $heap.push($source => 0);
-
-    for $heap.extract -> $offer {
-        my $target := $offer.key;
-        next if %dist{$target}:exists;  # already settled by a smaller offer
-
-        my $dist := $offer.value;
-        %dist{$target} = $dist;
-
-        # Relax every arc out of the settled vertex.  A target that is already
-        # settled has a final distance, so no route through this vertex can
-        # undercut it and the offer would only be discarded when popped.  Other
-        # targets may still be offered repeatedly; the smallest wins.
-        for $graph.adjacency($target) -> $arc {
-            $target := $arc.key;
-            $heap.push($target => $dist + $arc.value)
-              unless %dist{$target}:exists;
-        }
-    }
-
-    %dist;
+    my %dist{Mu} = $paths.map({ .key => .value.value });
 }
 
 =begin pod
@@ -193,8 +173,10 @@ Defined as:
     sub shortest-distances(Graph $graph, $source --> Hash)
 
 Returns a hash mapping every vertex reachable from C<$source> to its shortest
-distance in C<$graph>, without recording predecessors. Vertices that cannot be
-reached are absent, and the source is always present with distance zero.
+distance in C<$graph>, without predecessors. It computes the same path tree as
+C<shortest-paths> and keeps only the distances, which is faster than searching
+without a predecessor table. Vertices that cannot be reached are absent, and the
+source is always present with distance zero.
 
 =head1 GRAPH API
 

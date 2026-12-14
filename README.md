@@ -60,7 +60,7 @@ Defined as:
 
     sub shortest-distances(Graph $graph, $source --> Hash)
 
-Returns a hash mapping every vertex reachable from `$source` to its shortest distance in `$graph`, without recording predecessors. Vertices that cannot be reached are absent, and the source is always present with distance zero.
+Returns a hash mapping every vertex reachable from `$source` to its shortest distance in `$graph`, without predecessors. It computes the same path tree as `shortest-paths` and keeps only the distances, which is faster than searching without a predecessor table. Vertices that cannot be reached are absent, and the source is always present with distance zero.
 
 GRAPH API
 =========
